@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>VK Clicker</title>
+    <!-- Подключаем VK Bridge для интеграции с ВК -->
+    <script src="https://unpkg.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, system-ui, Helvetica Neue, Roboto, sans-serif;
+            background-color: #ebedf0;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+        .score-container {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .stat {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+        #clickBtn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4c75a3, #2f5885);
+            border: none;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.05s;
+            outline: none;
+        }
+        #clickBtn:active {
+            transform: scale(0.95);
+        }
+        .shop {
+            width: 100%;
+            max-width: 400px;
+            margin-top: 30px;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-sizing: border-box;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .shop-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f2f5;
+        }
+        .item:last-child {
+            border-bottom: none;
+        }
+        .item-info-name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .item-info-desc {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        .buy-btn {
+            background-color: #4c75a3;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .buy-btn:disabled {
+            background-color: #d1d8e0;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="score-container"><span id="coins">0</span> 💰</div>
+    <div class="stat">Автокликер: +<span id="cps">0</span>/сек</div>
+
+    <button id="clickBtn">КЛИК!</button>
+
+    <div class="shop">
+        <div class="shop-title">Улучшения</div>
+        
+        <!-- Сила клика -->
+        <div class="item">
+            <div>
+                <div class="item-info-name">Сила клика (Лвл <span id="clickLvl">1</span>)</div>
+                <div class="item-info-desc">+1 за клик</div>
+            </div>
+            <button class="buy-btn" id="buyClick" onclick="buyUpgrade('click')"><span id="clickCost">10</span> 💰</button>
+        </div>
+
+        <!-- Скорость автоклика -->
+        <div class="item">
+            <div>
+                <div class="item-info-name">Автокликер (Лвл <span id="autoLvl">0</span>)</div>
+                <div class="item-info-desc">+1 коин/сек</div>
+            </div>
+            <button class="buy-btn" id="buyAuto" onclick="buyUpgrade('auto')"><span id="autoCost">50</span> 💰</button>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация VK Bridge
+        vkBridge.send("VKWebAppInit");
+
+        // Состояние игры
+        let gameData = {
+            coins: 0,
+            clickPower: 1,
+            clickLvl: 1,
+            clickCost: 10,
+            autoPower: 0,
+            autoLvl: 0,
+            autoCost: 50
+        };
+
+        // Элементы DOM
+        const coinsEl = document.getElementById('coins');
+        const cpsEl = document.getElementById('cps');
+        const clickLvlEl = document.getElementById('clickLvl');
+        const clickCostEl = document.getElementById('clickCost');
+        const autoLvlEl = document.getElementById('autoLvl');
+        const autoCostEl = document.getElementById('autoCost');
+        const buyClickBtn = document.getElementById('buyClick');
+        const buyAutoBtn = document.getElementById('buyAuto');
+
+        // Обновление интерфейса
+        function updateUI() {
+            coinsEl.innerText = Math.floor(gameData.coins);
+            cpsEl.innerText = gameData.autoPower;
+            clickLvlEl.innerText = gameData.clickLvl;
+            clickCostEl.innerText = gameData.clickCost;
+            autoLvlEl.innerText = gameData.autoLvl;
+            autoCostEl.innerText = gameData.autoCost;
+
+            // Доступность кнопок
+            buyClickBtn.disabled = gameData.coins < gameData.clickCost;
+            buyAutoBtn.disabled = gameData.coins < gameData.autoCost;
+        }
+
+        // Обычный клик
+        document.getElementById('clickBtn').addEventListener('click', () => {
+            gameData.coins += gameData.clickPower;
+            updateUI();
+        });
+
+        // Покупка улучшений
+        function buyUpgrade(type) {
+            if (type === 'click' && gameData.coins >= gameData.clickCost) {
+                gameData.coins -= gameData.clickCost;
+                gameData.clickPower += 1;
+                gameData.clickLvl += 1;
+                gameData.clickCost = Math.round(gameData.clickCost * 1.5);
+            } else if (type === 'auto' && gameData.coins >= gameData.autoCost) {
+                gameData.coins -= gameData.autoCost;
+                gameData.autoPower += 1;
+                gameData.autoLvl += 1;
+                gameData.autoCost = Math.round(gameData.autoCost * 1.6);
+            }
+            updateUI();
+        }
+
+        // Цикл автокликера (вызывается каждые 100мс для плавности)
+        setInterval(() => {
+            if (gameData.autoPower > 0) {
+                gameData.coins += (gameData.autoPower / 10);
+                updateUI();
+            }
+        }, 100);
+
+        // Первая отрисовка
+        updateUI();
+    </script>
+</body>
+</html>
