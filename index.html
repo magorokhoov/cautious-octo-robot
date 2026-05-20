@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>VK Clicker</title>
-    <!-- Подключаем VK Bridge для интеграции с ВК -->
-    <script src="https://unpkg.com"></script>
+    <!-- Правильное подключение VK Bridge -->
+    <script src="https://unpkg.com/@vkontakte/vk-bridge@latest/dist/browser.min.js"></script>
     <style>
         body {
             font-family: -apple-system, system-ui, Helvetica Neue, Roboto, sans-serif;
@@ -124,8 +124,14 @@
     </div>
 
     <script>
-        // Инициализация VK Bridge
-        vkBridge.send("VKWebAppInit");
+        // Инициализация VK Bridge (с проверкой, чтобы не ломало игру вне VK)
+        if (typeof vkBridge !== 'undefined') {
+            vkBridge.send("VKWebAppInit").catch(err => {
+                console.warn("Ошибка инициализации VK Bridge:", err);
+            });
+        } else {
+            console.log("VK Bridge не подключен, работа в обычном браузере.");
+        }
 
         // Состояние игры
         let gameData = {
@@ -168,8 +174,8 @@
             updateUI();
         });
 
-        // Покупка улучшений
-        function buyUpgrade(type) {
+        // Покупка улучшений (доступна глобально через onclick)
+        window.buyUpgrade = function(type) {
             if (type === 'click' && gameData.coins >= gameData.clickCost) {
                 gameData.coins -= gameData.clickCost;
                 gameData.clickPower += 1;
@@ -182,12 +188,12 @@
                 gameData.autoCost = Math.round(gameData.autoCost * 1.6);
             }
             updateUI();
-        }
+        };
 
-        // Цикл автокликера (вызывается каждые 100мс для плавности)
+        // Цикл автокликера (каждые 100 мс для плавности)
         setInterval(() => {
             if (gameData.autoPower > 0) {
-                gameData.coins += (gameData.autoPower / 10);
+                gameData.coins += gameData.autoPower / 10;
                 updateUI();
             }
         }, 100);
